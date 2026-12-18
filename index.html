@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HAGERE BET Prototype</title>
+  <style>
+    :root {
+      --bg: #114b2b;
+      --bg-dark: #0b351e;
+      --card: #186239;
+      --accent: #f4c430;
+      --red: #c81d25;
+      --text: #ffffff;
+      --muted: #cde3d6;
+      --border: rgba(255, 255, 255, 0.14);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; background: var(--bg-dark); position: sticky; top: 0; z-index: 20;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 800; letter-spacing: 0.5px; color: var(--accent); cursor: pointer; user-select: none; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 999px; font-size: 13px; cursor: pointer;
+    }
+    .pill.accent { background: var(--accent); color: #111; font-weight: 700; border: none; }
+    .container { max-width: 540px; margin: 0 auto; padding: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    .game-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; text-align: center;
+    }
+    .game-thumb {
+      height: 86px; border-radius: 8px; background: linear-gradient(135deg, #1f7a47, #0d3d22);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px; overflow: hidden;
+    }
+    .game-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .game-cat { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .screen-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 60; display: none; flex-direction: column; }
+    .screen-overlay.open { display: flex; }
+    .screen-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: var(--bg-dark); }
+    .screen-left { display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
+    .circle-btn { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--card); color: #fff; font-size: 16px; cursor: pointer; }
+    .method-area { padding: 18px 16px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .method-card {
+      width: 165px; background: #239660; border-radius: 14px; padding: 14px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); cursor: pointer;
+    }
+    .logo-box {
+      background: #ffffff; border-radius: 10px; height: 82px;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 12px; padding: 8px;
+    }
+    .logo-box span { color: #164f8a; font-weight: 900; font-size: 17px; text-align: center; }
+    .method-btn {
+      width: 100%; padding: 9px 10px; border: none; border-radius: 8px;
+      background: var(--accent); color: #111; font-weight: 800; font-size: 14px; cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 70;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    }
+    .auth-switch { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+    .auth-switch button {
+      flex: 1; min-width: 85px; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-weight: 700; cursor: pointer; font-size: 12px;
+    }
+    .auth-switch button.active { background: var(--accent); color: #111; border: none; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+    }
+    .pay-box { background: var(--card); border: 1px dashed var(--accent); border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
+    .btn-yellow { width: 100%; padding: 11px; border: none; border-radius: 10px; background: var(--accent); color: #111; font-weight: 800; cursor: pointer; }
+    .status-msg { font-size: 13px; color: var(--accent); margin-top: 8px; min-height: 18px; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; }
+
+    .req-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 8px; font-size: 13px; }
+    .game-admin-row { display: flex; gap: 10px; align-items: center; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; margin-bottom: 8px; }
+    .game-admin-row img { width: 52px; height: 44px; object-fit: cover; border-radius: 6px; background: #0d3d22; flex-shrink: 0; }
+    .game-admin-meta { flex: 1; font-size: 12px; }
+    .req-actions { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .btn-approve { flex: 1; padding: 6px 8px; border: none; border-radius: 8px; background: #2ecc71; color: #0b2415; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .btn-reject { flex: 1; padding: 6px 8px; border: none; border-radius: 8px; background: #e74c3c; color: #fff; font-weight: 700; cursor: pointer; font-size: 12px; }
+    .btn-edit { padding: 6px 8px; border: none; border-radius: 8px; background: var(--accent); color: #111; font-weight: 700; cursor: pointer; font-size: 12px; }
+
+    nav.bottom {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #ffffff;
+      border-top: 1px solid #e5e7eb; display: grid; grid-template-columns: repeat(5, 1fr);
+      padding: 8px 4px 10px; z-index: 40; box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+    }
+    nav.bottom button {
+      background: none; border: none; color: #4b5563; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 2px 0;
+    }
+    nav.bottom button svg { width: 22px; height: 22px; fill: currentColor; }
+    nav.bottom button.active { color: var(--red); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand" id="brandTrigger" onclick="handleBrandTap()">HAGERE BET</div>
+    <div class="header-actions" id="guestActions">
+      <button class="pill" onclick="openAuthModal('login')">Login</button>
+      <button class="pill accent" onclick="openAuthModal('register')">Register</button>
+    </div>
+    <div class="header-actions" id="userActions" style="display:none;">
+      <button class="pill" id="balanceBtn" onclick="openProfile()">0.00 ETB</button>
+      <button class="pill accent" onclick="openDepositScreen()">Deposit</button>
+    </div>
+  </header>
+
+  <main class="container" id="homeSection">
+    <h3 id="gamesSectionTitle">Slots & Crash Games</h3>
+    <div class="grid" id="gamesGrid"></div>
+  </main>
+
+  <!-- Admin Lock -->
+  <div class="modal-backdrop" id="adminLockModal">
+    <div class="modal">
+      <div class="row-between"><h3>Admin Access</h3><button class="circle-btn" onclick="closeModal('adminLockModal')">✕</button></div>
+      <form onsubmit="unlockAdmin(event)">
+        <div class="field"><label>Admin Password</label><input type="password" id="adminPassInput" autocomplete="off" required /></div>
+        <button class="btn-yellow" type="submit">Unlock</button>
+      </form>
+      <div class="status-msg" id="adminLockStatus"></div>
+    </div>
+  </div>
+
+  <!-- Admin Panel -->
+  <div class="modal-backdrop" id="adminPanelModal">
+    <div class="modal">
+      <div class="row-between"><h3>Admin Panel (Demo)</h3><button class="circle-btn" onclick="closeModal('adminPanelModal')">✕</button></div>
+      <div class="auth-switch">
+        <button id="admTabGames" class="active" onclick="switchAdminTab('games')">Games & Logos</button>
+        <button id="admTabPayments" onclick="switchAdminTab('payments')">Payments</button>
+        <button id="admTabDeposits" onclick="switchAdminTab('deposits')">Deposits</button>
+        <button id="admTabUsers" onclick="switchAdminTab('users')">Users</button>
+      </div>
+
+      <div id="admSectionGames">
+        <form class="req-card" onsubmit="addGame(event)">
+          <strong>Add New Game</strong>
+          <div class="field" style="margin-top:8px;"><label>Game Name</label><input type="text" id="newGameName" required /></div>
+          <div class="field">
+            <label>Category</label>
+            <select id="newGameCat">
+              <option value="Slots">Slots</option>
+              <option value="Crash">Crash</option>
+              <option value="Casino">Casino</option>
+            </select>
+          </div>
+          <div class="field"><label>Logo Image URL (optional)</label><input type="url" id="newGameUrl" placeholder="https://..." /></div>
+          <div class="field"><label>Or Upload Logo Image (optional)</label><input type="file" id="newGameFile" accept="image/*" /></div>
+          <button class="btn-yellow" type="submit">Add Game</button>
+          <div class="status-msg" id="gameFormStatus"></div>
+        </form>
+        <div id="adminGamesList"></div>
+      </div>
+
+      <div id="admSectionPayments" style="display:none;">
+        <form class="req-card" onsubmit="savePaymentConfig(event)">
+          <strong>Shared Payment Accounts (Demo)</strong>
+          <div class="field" style="margin-top:8px;"><label>TeleBirr Number</label><input type="text" id="cfgTelePhone" required /></div>
+          <div class="field"><label>TeleBirr Name</label><input type="text" id="cfgTeleName" required /></div>
+          <div class="field"><label>CBE Account Number</label><input type="text" id="cfgCbeAccount" required /></div>
+          <div class="field"><label>CBE Account Name</label><input type="text" id="cfgCbeName" required /></div>
+          <button class="btn-yellow" type="submit">Save Payment Accounts</button>
+          <div class="status-msg" id="payCfgStatus"></div>
+        </form>
+      </div>
+
+      <div id="admSectionDeposits" style="display:none;"><div id="adminRequestsList"></div></div>
+      <div id="admSectionUsers" style="display:none;"><div id="adminUsersList"></div></div>
+    </div>
+  </div>
+
+  <!-- Change Logo Modal -->
+  <div class="modal-backdrop" id="logoModal">
+    <div class="modal">
+      <div class="row-between"><h3 id="logoModalTitle">Change Game Logo</h3><button class="circle-btn" onclick="closeModal('logoModal')">✕</button></div>
+      <form onsubmit="saveGameLogo(event)">
+        <div class="field"><label>Image URL</label><input type="url" id="editLogoUrl" placeholder="https://..." /></div>
+        <div class="field"><label>Or Upload New Logo Image</label><input type="file" id="editLogoFile" accept="image/*" /></div>
+        <button class="btn-yellow" type="submit">Save Logo</button>
+      </form>
+      <div class="status-msg" id="logoStatus"></div>
+    </div>
+  </div>
+
+  <!-- Histories Modal -->
+  <div class="modal-backdrop" id="historiesModal">
+    <div class="modal">
+      <div class="row-between"><h3>Histories</h3><button class="circle-btn" onclick="closeModal('historiesModal')">✕</button></div>
+      <div id="historiesList"></div>
+    </div>
+  </div>
+
+  <!-- Affiliate Modal -->
+  <div class="modal-backdrop" id="affiliateModal">
+    <div class="modal">
+      <div class="row-between"><h3>Affiliate</h3><button class="circle-btn" onclick="closeModal('affiliateModal')">✕</button></div>
+      <div class="pay-box"><strong>10% Referral Bonus:</strong> ለ 1 ሰው የመጀመሪያ Deposit ሲጸድቅ 10% ቦነስ ያገኛሉ።</div>
+      <div class="field"><label>Your Referral Link</label><input type="text" id="affiliateLinkInput" readonly /></div>
+      <div class="field"><label>Referral Code</label><input type="text" id="affiliateCodeInput" readonly /></div>
+      <div class="req-card" id="affiliateStats">Invited: <strong>0</strong> | Bonus: <strong>0.00 ETB</strong></div>
+      <button class="btn-yellow" type="button" onclick="copyAffiliateLink()">Copy Referral Link</button>
+      <div class="status-msg" id="affiliateStatus"></div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <div class="row-between"><h3 id="authTitle">Login</h3><button class="circle-btn" onclick="closeModal('authModal')">✕</button></div>
+      <div class="auth-switch">
+        <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tabRegister" onclick="switchAuthTab('register')">Register</button>
+      </div>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field"><label>Phone</label><input type="tel" id="loginPhone" autocomplete="off" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="loginPass" required /></div>
+        <button class="btn-yellow" type="submit">Login</button>
+      </form>
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="field"><label>Full Name</label><input type="text" id="regName" autocomplete="off" required /></div>
+        <div class="field"><label>Phone</label><input type="tel" id="regPhone" autocomplete="off" required /></div>
+        <div class="field"><label>Password</label><input type="password" id="regPass" minlength="6" required /></div>
+        <div class="field"><label>Referral Code (optional)</label><input type="text" id="regRefCode" placeholder="REF-..." /></div>
+        <button class="btn-yellow" type="submit">Create Account</button>
+      </form>
+      <div class="status-msg" id="authStatus"></div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-backdrop" id="accountModal">
+    <div class="modal">
+      <div class="row-between"><h3>Profile</h3><button class="circle-btn" onclick="closeModal('accountModal')">✕</button></div>
+      <div class="pay-box" id="accountDetails">Not logged in.</div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="btn-yellow" type="button" onclick="closeModal('accountModal'); openDepositScreen()">Deposit</button>
+        <button class="pill" type="button" style="padding:11px 14px;" onclick="openWithdrawModal()">Withdraw</button>
+        <button class="pill" type="button" style="padding:11px 14px;" onclick="logout()">Logout</button>
+      </div>
+      <form class="req-card" onsubmit="changeName(event)">
+        <strong>የስም መቀየሪያ</strong>
+        <div class="field" style="margin-top:8px;"><label>New Name</label><input type="text" id="newNameInput" required /></div>
+        <button class="btn-yellow" type="submit">Save Name</button>
+        <div class="status-msg" id="nameStatus"></div>
+      </form>
+      <form class="req-card" onsubmit="changePassword(event)">
+        <strong>የፓስወርድ መቀየሪያ</strong>
+        <div class="field" style="margin-top:8px;"><label>Current Password</label><input type="password" id="oldPassInput" required /></div>
+        <div class="field"><label>New Password</label><input type="password" id="newPassInput" minlength="6" required /></div>
+        <button class="btn-yellow" type="submit">Change Password</button>
+        <div class="status-msg" id="passStatus"></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Withdraw Modal -->
+  <div class="modal-backdrop" id="withdrawModal">
+    <div class="modal">
+      <div class="row-between"><h3>Withdraw - TeleBirr</h3><button class="circle-btn" onclick="closeModal('withdrawModal')">✕</button></div>
+      <form onsubmit="submitWithdraw(event)">
+        <div class="field"><label>TeleBirr Number</label><input type="tel" id="wdPhone" required /></div>
+        <div class="field"><label>Amount (ETB)</label><input type="number" id="wdAmount" min="50" value="50" required /></div>
+        <button class="btn-yellow" type="submit">Request Withdraw</button>
+      </form>
+      <div class="status-msg" id="wdStatus"></div>
+    </div>
+  </div>
+
+  <!-- Deposit Method Screen -->
+  <section class="screen-overlay" id="depositScreen">
+    <div class="screen-header">
+      <div class="screen-left"><button class="circle-btn" onclick="closeDepositScreen()">&lt;</button><span>Deposit</span></div>
+      <button class="circle-btn" onclick="closeDepositScreen()">✕</button>
+    </div>
+    <div class="method-area">
+      <div class="method-card" onclick="openPaymentModal('telebirr')">
+        <div class="logo-box"><span>telebirr</span></div>
+        <button class="method-btn" type="button">TeleBirr</button>
+      </div>
+      <div class="method-card" onclick="openPaymentModal('cbe')">
+        <div class="logo-box"><span>CBE</span></div>
+        <button class="method-btn" type="button">Commercial Bank</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Payment Details Modal -->
+  <div class="modal-backdrop" id="payModal">
+    <div class="modal">
+      <div class="row-between"><h3 id="payModalTitle">Deposit</h3><button class="circle-btn" onclick="closeModal('payModal')">✕</button></div>
+      <div class="pay-box" id="payModalInfo"></div>
+      <form onsubmit="submitDeposit(event)">
+        <div class="field"><label>Amount (ETB)</label><input type="number" id="depAmount" min="50" max="20000" value="50" required /></div>
+        <div class="field"><label>Transaction Id</label><input type="text" id="depTx" placeholder="POUYTER123" required /></div>
+        <div class="field"><label>Upload Transfer Receipt Image</label><input type="file" accept="image/*" required /></div>
+        <button class="btn-yellow" type="submit">Deposit</button>
+      </form>
+      <div class="status-msg" id="depStatus"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom" aria-label="Bottom Navigation">
+    <button id="navHome" class="active" type="button" onclick="onNavClick('home')">
+      <svg viewBox="0 0 24 24"><path d="M12 3 3 10.5V21h6v-6h6v6h6V10.5L12 3z"/></svg><span>Home</span>
+    </button>
+    <button id="navGames" type="button" onclick="onNavClick('games')">
+      <svg viewBox="0 0 24 24"><path d="M12 2C8.5 7 5 10.5 5 14a4.5 4.5 0 0 0 6 4.24V22h2v-3.76A4.5 4.5 0 0 0 19 14c0-3.5-3.5-7-7-12z"/></svg><span>Games</span>
+    </button>
+    <button id="navProfile" type="button" onclick="onNavClick('profile')">
+      <svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg><span>Profile</span>
+    </button>
+    <button id="navHistories" type="button" onclick="onNavClick('histories')">
+      <svg viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-1v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm13 4v4h3v-4h-3z"/></svg><span>Histories</span>
+    </button>
+    <button id="navAffiliate" type="button" onclick="onNavClick('affiliate')">
+      <svg viewBox="0 0 24 24"><path d="M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.5 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 19.5c0-2.8 3-4.5 6.5-4.5s6.5 1.7 6.5 4.5V21h-13v-1.5zm13.2-4.2c2.7.3 5.8 1.6 5.8 4.2V21h-4.5v-1.5c0-1.5-.5-2.9-1.3-4.2z"/></svg><span>Affiliate</span>
+    </button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'bet_ui_all_in_one_v1';
+    const ADMIN_PASS_DEMO = '200210';
+    const REFERRAL_BONUS_RATE = 0.10;
+    const DEFAULT_GAMES = [
+      { id: 'g1', name: 'Crazy Tiki', category: 'Slots', logo: '' },
+      { id: 'g2', name: 'Magic Aladdin', category: 'Slots', logo: '' },
+      { id: 'g3', name: 'Chicken Road 2', category: 'Crash', logo: '' },
+      { id: 'g4', name: 'Nitro Rush', category: 'Crash', logo: '' }
+    ];
+    const DEFAULT_PAY = { telebirrPhone: '0967339098', telebirrName: 'Natnael', cbeAccount: '1000000000000', cbeName: 'Natnael' };
+
+    function loadState() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        return {
+          users: p.users || {},
+          currentUser: p.currentUser || null,
+          deposits: p.deposits || [],
+          games: Array.isArray(p.games) && p.games.length ? p.games : DEFAULT_GAMES,
+          payment: { ...DEFAULT_PAY, ...(p.payment || {}) }
+        };
+      }
+      return { users: {}, currentUser: null, deposits: [], games: DEFAULT_GAMES, payment: { ...DEFAULT_PAY } };
+    }
+    let state = loadState();
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+    function getUser() { return state.currentUser ? state.users[state.currentUser] || null : null; }
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function openDepositScreen() { if (!getUser()) { openAuthModal('login'); return; } document.getElementById('depositScreen').classList.add('open'); }
+    function closeDepositScreen() { document.getElementById('depositScreen').classList.remove('open'); }
+    function openProfile() {
+      const u = getUser();
+      if (!u) { openAuthModal('login'); return; }
+      document.getElementById('newNameInput').value = u.name;
+      document.getElementById('nameStatus').textContent = '';
+      document.getElementById('passStatus').textContent = '';
+      openModal('accountModal');
+    }
+
+    function setActiveNav(key) {
+      const map = { home: 'navHome', games: 'navGames', profile: 'navProfile', histories: 'navHistories', affiliate: 'navAffiliate' };
+      Object.entries(map).forEach(([k, id]) => document.getElementById(id).classList.toggle('active', k === key));
+    }
+
+    function onNavClick(key) {
+      setActiveNav(key);
+      if (key === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (key === 'games') document.getElementById('gamesSectionTitle').scrollIntoView({ behavior: 'smooth' });
+      else if (key === 'profile') openProfile();
+      else if (key === 'histories') { renderHistories(); openModal('historiesModal'); }
+      else if (key === 'affiliate') openAffiliateModal();
+    }
+
+    function buildReferralLink(code) { return `${window.location.origin}${window.location.pathname}?ref=${encodeURIComponent(code)}`; }
+    function getRefCodeFromUrl() { return (new URLSearchParams(window.location.search).get('ref') || '').trim().toUpperCase(); }
+    function findReferrerByCode(code) {
+      const clean = (code || '').trim().toUpperCase();
+      return clean ? Object.values(state.users).find((u) => (u.refCode || '').toUpperCase() === clean) || null : null;
+    }
+
+    function openAffiliateModal() {
+      const u = getUser();
+      const code = u ? (u.refCode || `REF-${u.phone}`) : 'REF-LOGIN';
+      document.getElementById('affiliateCodeInput').value = code;
+      document.getElementById('affiliateLinkInput').value = buildReferralLink(code);
+      const invited = u ? Object.values(state.users).filter((x) => x.referredBy === u.phone).length : 0;
+      const bonus = u ? Number(u.referralBonusEarned || 0) : 0;
+      document.getElementById('affiliateStats').innerHTML = `Invited: <strong>${invited}</strong> | Bonus (10%): <strong>${bonus.toFixed(2)} ETB</strong>`;
+      document.getElementById('affiliateStatus').textContent = '';
+      openModal('affiliateModal');
+    }
+
+    function copyAffiliateLink() {
+      const link = document.getElementById('affiliateLinkInput').value;
+      navigator.clipboard?.writeText(link).catch(() => {});
+      document.getElementById('affiliateStatus').textContent = `Copied: ${link}`;
+    }
+
+    let selectedMethod = 'telebirr';
+    function openPaymentModal(method) {
+      selectedMethod = method;
+      const info = document.getElementById('payModalInfo');
+      if (method === 'telebirr') {
+        document.getElementById('payModalTitle').textContent = 'Deposit - TeleBirr';
+        info.innerHTML = `TeleBirr: <strong>${esc(state.payment.telebirrPhone)}</strong><br/>Name: <strong>${esc(state.payment.telebirrName)}</strong>`;
+      } else {
+        document.getElementById('payModalTitle').textContent = 'Deposit - CBE';
+        info.innerHTML = `CBE Account: <strong>${esc(state.payment.cbeAccount)}</strong><br/>Name: <strong>${esc(state.payment.cbeName)}</strong>`;
+      }
+      document.getElementById('depStatus').textContent = '';
+      openModal('payModal');
+    }
+
+    function savePaymentConfig(e) {
+      e.preventDefault();
+      state.payment = {
+        telebirrPhone: document.getElementById('cfgTelePhone').value.trim(),
+        telebirrName: document.getElementById('cfgTeleName').value.trim(),
+        cbeAccount: document.getElementById('cfgCbeAccount').value.trim(),
+        cbeName: document.getElementById('cfgCbeName').value.trim()
+      };
+      saveState();
+      document.getElementById('payCfgStatus').textContent = 'Saved locally (connect backend for all users).';
+    }
+
+    function renderGamesGrid() {
+      document.getElementById('gamesGrid').innerHTML = state.games.map((g) => `
+        <div class="game-card">
+          <div class="game-thumb">${g.logo ? `<img src="${esc(g.logo)}" alt="${esc(g.name)}" />` : `<span>${esc(g.name)}</span>`}</div>
+          <div>${esc(g.name)}</div>
+          <div class="game-cat">${esc(g.category || 'Slots')}</div>
+        </div>`).join('');
+    }
+
+    function fileToDataUrl(file) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    }
+
+    async function addGame(e) {
+      e.preventDefault();
+      const name = document.getElementById('newGameName').value.trim();
+      const category = document.getElementById('newGameCat').value;
+      const url = document.getElementById('newGameUrl').value.trim();
+      const file = document.getElementById('newGameFile').files[0];
+      const logo = file ? await fileToDataUrl(file) : url;
+      state.games.unshift({ id: 'g_' + Date.now(), name, category, logo });
+      saveState(); e.target.reset();
+      document.getElementById('gameFormStatus').textContent = `Added "${name}".`;
+      renderGamesGrid(); renderAdmin();
+    }
+
+    let editingGameId = null;
+    function openLogoModal(id) {
+      const g = state.games.find((x) => x.id === id);
+      if (!g) return;
+      editingGameId = id;
+      document.getElementById('logoModalTitle').textContent = `Change Logo — ${g.name}`;
+      document.getElementById('editLogoUrl').value = g.logo?.startsWith('http') ? g.logo : '';
+      document.getElementById('editLogoFile').value = '';
+      document.getElementById('logoStatus').textContent = '';
+      openModal('logoModal');
+    }
+
+    async function saveGameLogo(e) {
+      e.preventDefault();
+      const g = state.games.find((x) => x.id === editingGameId);
+      if (!g) return;
+      const url = document.getElementById('editLogoUrl').value.trim();
+      const file = document.getElementById('editLogoFile').files[0];
+      g.logo = file ? await fileToDataUrl(file) : url;
+      saveState(); renderGamesGrid(); renderAdmin();
+      document.getElementById('logoStatus').textContent = 'Logo updated.';
+      setTimeout(() => closeModal('logoModal'), 300);
+    }
+
+    function deleteGame(id) { state.games = state.games.filter((x) => x.id !== id); saveState(); renderGamesGrid(); renderAdmin(); }
+
+    let taps = 0, timer = null;
+    function handleBrandTap() {
+      taps += 1; clearTimeout(timer); timer = setTimeout(() => taps = 0, 5000);
+      if (taps >= 10) { taps = 0; document.getElementById('adminPassInput').value = ''; document.getElementById('adminLockStatus').textContent = ''; openModal('adminLockModal'); }
+    }
+
+    function unlockAdmin(e) {
+      e.preventDefault();
+      if (document.getElementById('adminPassInput').value !== ADMIN_PASS_DEMO) {
+        document.getElementById('adminLockStatus').textContent = 'Wrong password.'; return;
+      }
+      closeModal('adminLockModal');
+      document.getElementById('cfgTelePhone').value = state.payment.telebirrPhone;
+      document.getElementById('cfgTeleName').value = state.payment.telebirrName;
+      document.getElementById('cfgCbeAccount').value = state.payment.cbeAccount;
+      document.getElementById('cfgCbeName').value = state.payment.cbeName;
+      switchAdminTab('games'); renderAdmin(); openModal('adminPanelModal');
+    }
+
+    function switchAdminTab(tab) {
+      ['games', 'payments', 'deposits', 'users'].forEach((t) => {
+        document.getElementById('admTab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+        document.getElementById('admSection' + t[0].toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+      });
+    }
+
+    function renderAdmin() {
+      document.getElementById('adminGamesList').innerHTML = state.games.map((g) => `
+        <div class="game-admin-row">
+          ${g.logo ? `<img src="${esc(g.logo)}" alt="${esc(g.name)}" />` : `<div style="width:52px;height:44px;border-radius:6px;background:#0d3d22;display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;">NO IMG</div>`}
+          <div class="game-admin-meta">
+            <div><strong>${esc(g.name)}</strong> (${esc(g.category || 'Slots')})</div>
+            <div class="req-actions">
+              <button class="btn-edit" type="button" onclick="openLogoModal('${g.id}')">Change Logo</button>
+              <button class="btn-reject" type="button" onclick="deleteGame('${g.id}')">Delete</button>
+            </div>
+          </div>
+        </div>`).join('');
+
+      document.getElementById('adminRequestsList').innerHTML = state.deposits.map((d) => `
+        <div class="req-card">
+          <div><strong>${esc(d.name)}</strong> (${esc(d.phone)}) — ${d.amount} ETB (${esc(d.method || 'telebirr')})</div>
+          <div>TX: ${esc(d.tx)} | ${d.status}</div>
+          ${d.status === 'pending' && d.amount > 0 ? `<div class="req-actions"><button class="btn-approve" onclick="decide('${d.id}',true)">Approve</button><button class="btn-reject" onclick="decide('${d.id}',false)">Reject</button></div>` : ''}
+        </div>`).join('') || '<p>No requests.</p>';
+
+      document.getElementById('adminUsersList').innerHTML = Object.values(state.users).map((u) =>
+        `<div class="req-card">${esc(u.name)} (${esc(u.phone)}) — ${Number(u.balance).toFixed(2)} ETB | Ref: ${esc(u.refCode || '')}</div>`).join('') || '<p>No users.</p>';
+    }
+
+    function decide(id, ok) {
+      const d = state.deposits.find((x) => x.id === id);
+      if (!d || d.status !== 'pending') return;
+      d.status = ok ? 'approved' : 'rejected';
+      const u = state.users[d.phone];
+      if (ok && u) {
+        const amt = Number(d.amount || 0);
+        u.balance = Number(u.balance || 0) + amt;
+        if (!u.referralBonusPaid && u.referredBy && state.users[u.referredBy]) {
+          const ref = state.users[u.referredBy];
+          const bonus = Number((amt * REFERRAL_BONUS_RATE).toFixed(2));
+          ref.balance = Number(ref.balance || 0) + bonus;
+          ref.referralBonusEarned = Number(ref.referralBonusEarned || 0) + bonus;
+          u.referralBonusPaid = true;
+        }
+      }
+      saveState(); renderAuth(); renderAdmin();
+    }
+
+    function renderHistories() {
+      const u = getUser();
+      const list = u ? state.deposits.filter((d) => d.phone === u.phone) : state.deposits;
+      document.getElementById('historiesList').innerHTML = list.map((d) =>
+        `<div class="req-card"><div><strong>${esc(d.amount)} ETB</strong> — ${esc(d.status)}</div><div>TX: ${esc(d.tx)} (${esc(d.method || 'telebirr')})</div></div>`).join('') || '<p>No history yet.</p>';
+    }
+
+    function openAuthModal(mode) {
+      document.getElementById('authStatus').textContent = '';
+      switchAuthTab(mode);
+      const ref = getRefCodeFromUrl();
+      if (ref && !document.getElementById('regRefCode').value) document.getElementById('regRefCode').value = ref;
+      openModal('authModal');
+    }
+    function switchAuthTab(mode) {
+      const isReg = mode === 'register';
+      document.getElementById('authTitle').textContent = isReg ? 'Register' : 'Login';
+      document.getElementById('tabRegister').classList.toggle('active', isReg);
+      document.getElementById('tabLogin').classList.toggle('active', !isReg);
+      document.getElementById('registerForm').style.display = isReg ? 'block' : 'none';
+      document.getElementById('loginForm').style.display = isReg ? 'none' : 'block';
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const phone = document.getElementById('regPhone').value.trim();
+      const pass = document.getElementById('regPass').value;
+      const refInput = document.getElementById('regRefCode').value.trim().toUpperCase();
+      const existing = state.users[phone];
+      const referrer = findReferrerByCode(refInput);
+      state.users[phone] = {
+        name, phone, pass,
+        balance: existing ? Number(existing.balance || 0) : 0,
+        refCode: existing?.refCode || `REF-${phone}`,
+        referredBy: existing?.referredBy || (referrer && referrer.phone !== phone ? referrer.phone : null),
+        referralBonusPaid: Boolean(existing?.referralBonusPaid),
+        referralBonusEarned: Number(existing?.referralBonusEarned || 0)
+      };
+      state.currentUser = phone;
+      saveState(); e.target.reset(); renderAuth(); closeModal('authModal');
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('loginPhone').value.trim();
+      const pass = document.getElementById('loginPass').value;
+      const u = state.users[phone];
+      if (!u || u.pass !== pass) { document.getElementById('authStatus').textContent = 'Invalid credentials.'; return; }
+      if (!u.refCode) u.refCode = `REF-${u.phone}`;
+      state.currentUser = phone;
+      saveState(); e.target.reset(); renderAuth(); closeModal('authModal');
+    }
+
+    function logout() { state.currentUser = null; saveState(); renderAuth(); closeModal('accountModal'); }
+
+    function changeName(e) {
+      e.preventDefault();
+      const u = getUser(); if (!u) return;
+      u.name = document.getElementById('newNameInput').value.trim();
+      saveState(); renderAuth();
+      document.getElementById('nameStatus').textContent = 'ስም ተቀይሯል።';
+    }
+
+    function changePassword(e) {
+      e.preventDefault();
+      const u = getUser(); if (!u) return;
+      if (u.pass !== document.getElementById('oldPassInput').value) { document.getElementById('passStatus').textContent = 'የአሁኑ ፓስወርድ ስህተት ነው።'; return; }
+      u.pass = document.getElementById('newPassInput').value;
+      saveState(); e.target.reset();
+      document.getElementById('passStatus').textContent = 'ፓስወርድ ተቀይሯል።';
+    }
+
+    function openWithdrawModal() {
+      const u = getUser(); if (!u) return;
+      document.getElementById('wdPhone').value = u.phone;
+      document.getElementById('wdStatus').textContent = '';
+      closeModal('accountModal'); openModal('withdrawModal');
+    }
+
+    function submitWithdraw(e) {
+      e.preventDefault();
+      const u = getUser(); if (!u) return;
+      const amt = Number(document.getElementById('wdAmount').value);
+      if (amt > Number(u.balance || 0)) { document.getElementById('wdStatus').textContent = 'በቂ ባላንስ የለም።'; return; }
+      u.balance = Number(u.balance || 0) - amt;
+      state.deposits.unshift({ id: 'wd_' + Date.now(), method: 'telebirr', phone: document.getElementById('wdPhone').value.trim(), name: u.name, amount: -amt, tx: 'WITHDRAW', status: 'pending' });
+      saveState(); renderAuth();
+      document.getElementById('wdStatus').textContent = `የ ${amt} ETB Withdraw ጥያቄ ተመዝግቧል።`;
+    }
+
+    function submitDeposit(e) {
+      e.preventDefault();
+      const u = getUser(); if (!u) return;
+      const amt = Number(document.getElementById('depAmount').value);
+      const tx = document.getElementById('depTx').value.trim();
+      state.deposits.unshift({ id: 'dep_' + Date.now(), method: selectedMethod, phone: u.phone, name: u.name, amount: amt, tx, status: 'pending' });
+      saveState();
+      document.getElementById('depStatus').textContent = `ጥያቄ ተልኳል (${amt} ETB via ${selectedMethod.toUpperCase()}). Admin ካጸደቀ በኋላ ባላንስ ይጨምራል።`;
+    }
+
+    function renderAuth() {
+      const u = getUser();
+      document.getElementById('guestActions').style.display = u ? 'none' : 'flex';
+      document.getElementById('userActions').style.display = u ? 'flex' : 'none';
+      if (u) {
+        document.getElementById('balanceBtn').textContent = Number(u.balance || 0).toFixed(2) + ' ETB';
+        document.getElementById('accountDetails').innerHTML = `<strong>Name:</strong> ${esc(u.name)}<br/><strong>Phone:</strong> ${esc(u.phone)}<br/><strong>Balance:</strong> ${Number(u.balance || 0).toFixed(2)} ETB`;
+      }
+    }
+
+    renderGamesGrid();
+    renderAuth();
+  </script>
+</body>
+</html>
