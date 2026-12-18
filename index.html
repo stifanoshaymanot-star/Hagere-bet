@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HAGERE BET Prototype</title>
+  <title>HAGERE BET</title>
   <style>
     :root {
       --bg: #114b2b;
@@ -16,13 +16,14 @@
       --border: rgba(255, 255, 255, 0.14);
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 104px; }
     header {
       display: flex; justify-content: space-between; align-items: center;
       padding: 12px 14px; background: var(--bg-dark); position: sticky; top: 0; z-index: 20;
       border-bottom: 1px solid var(--border);
     }
-    .brand { font-weight: 800; letter-spacing: 0.5px; color: var(--accent); cursor: pointer; user-select: none; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--accent); cursor: pointer; user-select: none; }
+    .brand-logo { width: 32px; height: 32px; flex-shrink: 0; }
     .header-actions { display: flex; gap: 8px; align-items: center; }
     .pill {
       background: var(--card); border: 1px solid var(--border); color: var(--text);
@@ -30,16 +31,17 @@
     }
     .pill.accent { background: var(--accent); color: #111; font-weight: 700; border: none; }
     .container { max-width: 540px; margin: 0 auto; padding: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 10px; }
     .game-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 10px; text-align: center;
+      padding: 8px; text-align: center; cursor: pointer;
     }
     .game-thumb {
-      height: 86px; border-radius: 8px; background: linear-gradient(135deg, #1f7a47, #0d3d22);
+      height: 126px; border-radius: 10px; background: #0d3d22;
       display: flex; align-items: center; justify-content: center; font-weight: 700; margin-bottom: 8px; overflow: hidden;
     }
     .game-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .game-title { font-weight: 700; font-size: 15px; }
     .game-cat { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .screen-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 60; display: none; flex-direction: column; }
@@ -71,6 +73,9 @@
       width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto;
       background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 16px;
     }
+    .demo-banner { border-radius: 12px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 10px; background: #0b2415; }
+    .demo-banner img { width: 100%; height: 170px; object-fit: cover; display: block; }
+    .demo-mult { font-size: 28px; font-weight: 900; color: var(--accent); text-align: center; margin: 10px 0; }
     .auth-switch { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
     .auth-switch button {
       flex: 1; min-width: 85px; padding: 8px; border-radius: 10px; border: 1px solid var(--border);
@@ -112,7 +117,15 @@
 </head>
 <body>
   <header>
-    <div class="brand" id="brandTrigger" onclick="handleBrandTap()">HAGERE BET</div>
+    <div class="brand" id="brandTrigger" onclick="handleBrandTap()">
+      <svg class="brand-logo" viewBox="0 0 44 44" aria-hidden="true">
+        <defs><linearGradient id="hbRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ffe885"/><stop offset="100%" stop-color="#c98a0c"/></linearGradient></defs>
+        <circle cx="22" cy="22" r="20" fill="#082716" stroke="url(#hbRing)" stroke-width="2.6"/>
+        <path d="M11 27 14 14.5l5 5.5 3-7 3 7 5-5.5L33 27H11z" fill="url(#hbRing)"/>
+        <rect x="12" y="29" width="20" height="3" rx="1.5" fill="#ffffff"/>
+      </svg>
+      <span>HAGERE BET</span>
+    </div>
     <div class="header-actions" id="guestActions">
       <button class="pill" onclick="openAuthModal('login')">Login</button>
       <button class="pill accent" onclick="openAuthModal('register')">Register</button>
@@ -124,9 +137,20 @@
   </header>
 
   <main class="container" id="homeSection">
-    <h3 id="gamesSectionTitle">Slots & Crash Games</h3>
+    <h3 id="gamesSectionTitle">Demo Games</h3>
     <div class="grid" id="gamesGrid"></div>
   </main>
+
+  <!-- Demo Game Modal -->
+  <div class="modal-backdrop" id="demoGameModal">
+    <div class="modal">
+      <div class="row-between"><h3 id="demoGameTitle">Demo</h3><button class="circle-btn" onclick="closeModal('demoGameModal')">✕</button></div>
+      <div class="demo-banner"><img id="demoGameImg" alt="Game Demo" /></div>
+      <div class="demo-mult" id="demoMultText">1.00x</div>
+      <button class="btn-yellow" type="button" onclick="runDemoRound()">Run Demo Round</button>
+      <div class="status-msg" id="demoGameNote">Demo mode only — real balance is not deducted.</div>
+    </div>
+  </div>
 
   <!-- Admin Lock -->
   <div class="modal-backdrop" id="adminLockModal">
@@ -339,13 +363,23 @@
 
   <script>
     const STORAGE_KEY = 'bet_ui_all_in_one_v1';
+    const SUPABASE_URL = '';
+    const SUPABASE_ANON_KEY = '';
+    const CLOUD_ENABLED = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     const ADMIN_PASS_DEMO = '200210';
     const REFERRAL_BONUS_RATE = 0.10;
+    function svgData(svg) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+    const DEMO_LOGOS = {
+      aviator: svgData('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300"><rect width="520" height="300" fill="#17171b"/><path d="M120 155c55-24 132-58 228-92l34-8-16 28-62 18 36 20 56-16-14 24-78 16-78 30-28-10 30-22-72-12z" fill="#ef1d48"/><text x="260" y="232" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-weight="900" font-size="62" fill="#ef1d48">Aviator</text></svg>'),
+      chicken: svgData('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300"><rect width="520" height="300" fill="#7c2d12"/><circle cx="260" cy="112" r="66" fill="#fef3c7" stroke="#451a03" stroke-width="6"/><path d="M274 112l38-12-22 28z" fill="#f59e0b" stroke="#451a03" stroke-width="4"/><text x="260" y="228" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="44" fill="#fde047">CHICKEN ROAD</text></svg>'),
+      jetx: svgData('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300"><rect width="520" height="300" fill="#09090b"/><path d="M74 168l98-26 218-74-30 28-130 44 50 14 86-28-22 24-132 28-114 34z" fill="#facc15"/><text x="260" y="232" text-anchor="middle" font-family="system-ui,sans-serif" font-style="italic" font-weight="900" font-size="66" fill="#fff">Jet<tspan fill="#facc15">X</tspan></text></svg>'),
+      keno: svgData('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300"><rect width="520" height="300" fill="#047857"/><text x="260" y="96" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="48" fill="#ecfdf5">FAST <tspan fill="#34d399">KENO</tspan></text><circle cx="182" cy="198" r="52" fill="#0f766e" stroke="#a7f3d0" stroke-width="4"/><text x="182" y="216" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="46" fill="#fff">1</text><circle cx="338" cy="198" r="52" fill="#0f3d5e" stroke="#93c5fd" stroke-width="4"/><text x="338" y="216" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="46" fill="#fff">80</text></svg>')
+    };
     const DEFAULT_GAMES = [
-      { id: 'g1', name: 'Crazy Tiki', category: 'Slots', logo: '' },
-      { id: 'g2', name: 'Magic Aladdin', category: 'Slots', logo: '' },
-      { id: 'g3', name: 'Chicken Road 2', category: 'Crash', logo: '' },
-      { id: 'g4', name: 'Nitro Rush', category: 'Crash', logo: '' }
+      { id: 'g_aviator', name: 'Aviator', category: 'Demo Crash', logo: DEMO_LOGOS.aviator },
+      { id: 'g_chicken', name: 'Chicken Road', category: 'Demo Crash', logo: DEMO_LOGOS.chicken },
+      { id: 'g_jetx', name: 'Jet X', category: 'Demo Crash', logo: DEMO_LOGOS.jetx },
+      { id: 'g_keno', name: 'Fast Keno', category: 'Demo Instant', logo: DEMO_LOGOS.keno }
     ];
     const DEFAULT_PAY = { telebirrPhone: '0967339098', telebirrName: 'Natnael', cbeAccount: '1000000000000', cbeName: 'Natnael' };
 
@@ -369,6 +403,40 @@
     function getUser() { return state.currentUser ? state.users[state.currentUser] || null : null; }
     function openModal(id) { document.getElementById(id).classList.add('open'); }
     function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    async function sbFetch(path, opts = {}) {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...opts,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: opts.prefer || 'return=representation',
+          ...(opts.headers || {})
+        }
+      });
+      if (!res.ok) throw new Error(await res.text());
+      return res.status === 204 ? null : res.json();
+    }
+    async function syncFromCloud() {
+      if (!CLOUD_ENABLED) return;
+      try {
+        const [games, payRows] = await Promise.all([
+          sbFetch('games?select=*&order=created_at.desc'),
+          sbFetch('payment_config?select=*&limit=1')
+        ]);
+        if (Array.isArray(games) && games.length) state.games = games;
+        if (Array.isArray(payRows) && payRows[0]) {
+          state.payment = {
+            telebirrPhone: payRows[0].telebirr_phone || DEFAULT_PAY.telebirrPhone,
+            telebirrName: payRows[0].telebirr_name || DEFAULT_PAY.telebirrName,
+            cbeAccount: payRows[0].cbe_account || DEFAULT_PAY.cbeAccount,
+            cbeName: payRows[0].cbe_name || DEFAULT_PAY.cbeName
+          };
+        }
+        saveState();
+        renderGamesGrid();
+      } catch {}
+    }
     function openDepositScreen() { if (!getUser()) { openAuthModal('login'); return; } document.getElementById('depositScreen').classList.add('open'); }
     function closeDepositScreen() { document.getElementById('depositScreen').classList.remove('open'); }
     function openProfile() {
@@ -448,11 +516,30 @@
 
     function renderGamesGrid() {
       document.getElementById('gamesGrid').innerHTML = state.games.map((g) => `
-        <div class="game-card">
-          <div class="game-thumb">${g.logo ? `<img src="${esc(g.logo)}" alt="${esc(g.name)}" />` : `<span>${esc(g.name)}</span>`}</div>
-          <div>${esc(g.name)}</div>
-          <div class="game-cat">${esc(g.category || 'Slots')}</div>
+        <div class="game-card" onclick="openDemoGame('${esc(g.id)}')">
+          <div class="game-thumb"><img src="${esc(g.logo || DEMO_LOGOS.aviator)}" alt="${esc(g.name)}" /></div>
+          <div class="game-title">${esc(g.name)}</div>
+          <div class="game-cat">${esc(g.category || 'Demo')}</div>
         </div>`).join('');
+    }
+
+    let activeDemoGame = null;
+    function openDemoGame(id) {
+      const g = state.games.find((x) => x.id === id);
+      if (!g) return;
+      activeDemoGame = g;
+      document.getElementById('demoGameTitle').textContent = `${g.name} (Demo)`;
+      document.getElementById('demoGameImg').src = g.logo || DEMO_LOGOS.aviator;
+      document.getElementById('demoMultText').textContent = '1.00x';
+      document.getElementById('demoGameNote').textContent = 'Demo mode only — real balance is not deducted.';
+      openModal('demoGameModal');
+    }
+
+    function runDemoRound() {
+      if (!activeDemoGame) return;
+      const mult = (1.15 + Math.random() * 6.8).toFixed(2);
+      document.getElementById('demoMultText').textContent = `${mult}x`;
+      document.getElementById('demoGameNote').textContent = `Simulated ${activeDemoGame.name} round finished at ${mult}x (no real payout).`;
     }
 
     function fileToDataUrl(file) {
@@ -680,6 +767,7 @@
 
     renderGamesGrid();
     renderAuth();
+    syncFromCloud();
   </script>
 </body>
 </html>
